@@ -676,8 +676,10 @@ static int osm_cpufreq_cpu_init(struct cpufreq_policy *policy)
 			table[i].frequency = (XO_RATE * lval) / 1000;
 		table[i].driver_data = table[i].frequency;
 
+#ifndef CONFIG_CPU_FREQ_OSM_UNLOCK
 		if (core_count == SINGLE_CORE_COUNT)
 			table[i].frequency = CPUFREQ_ENTRY_INVALID;
+#endif
 
 		/* Two of the same frequencies means end of table */
 		if (i > 0 && table[i - 1].driver_data == table[i].driver_data) {
@@ -951,7 +953,8 @@ static int clk_osm_read_lut(struct platform_device *pdev, struct clk_osm *c)
 					((data & GENMASK(21, 16)) >> 16);
 		c->osm_table[i].open_loop_volt = (data & GENMASK(11, 0));
 
-		pr_debug("index=%d freq=%ld virtual_corner=%d open_loop_voltage=%u\n",
+		pr_info("osm-lut: cluster=%d index=%d freq=%ld virtual_corner=%d open_loop_voltage=%u\n",
+			 c->cluster_num,
 			 i, c->osm_table[i].frequency,
 			 c->osm_table[i].virtual_corner,
 			 c->osm_table[i].open_loop_volt);

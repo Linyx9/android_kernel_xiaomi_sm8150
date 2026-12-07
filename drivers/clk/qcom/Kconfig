@@ -304,6 +304,15 @@ config CLOCK_CPU_OSM
 	 existence of multiple OSM domains.
 	 Say Y if you want to support OSM clocks.
 
+config CPU_FREQ_OSM_UNLOCK
+	bool "Expose single-core (hidden) OSM LUT frequencies"
+	depends on CLOCK_CPU_OSM
+	help
+	  The OSM firmware LUT may contain frequency levels that are only
+	  validated for a single active core. The stock driver hides them.
+	  Say Y to expose every LUT level as a normal cpufreq step
+	  (CPU overclock). Voltages still come from the hardware LUT/CPR.
+
 config CLOCK_CPU_OSM_660
 	tristate "OSM CPU Clock Controller for SDM660"
 	depends on COMMON_CLK_QCOM

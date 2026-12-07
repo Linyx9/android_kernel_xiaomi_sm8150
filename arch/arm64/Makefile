@@ -60,6 +60,9 @@ endif
 
 KBUILD_CFLAGS	+= -mgeneral-regs-only $(lseinstr) $(brokengasinst)
 KBUILD_CFLAGS	+= -fno-asynchronous-unwind-tables
+# SM8150: Kryo 485 = Cortex-A76 (gold/prime) + Cortex-A55 (silver).
+# Use the A55 ISA (runs on both) and tune scheduling for the A76 cores.
+KBUILD_CFLAGS	+= $(call cc-option,-mcpu=cortex-a55) $(call cc-option,-mtune=cortex-a76)
 KBUILD_CFLAGS	+= $(call cc-option, -mpc-relative-literal-loads)
 KBUILD_CFLAGS	+= -fno-pic
 KBUILD_AFLAGS	+= $(lseinstr) $(brokengasinst)

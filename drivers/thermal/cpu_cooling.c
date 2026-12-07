@@ -129,6 +129,36 @@ static DEFINE_MUTEX(core_isolate_lock);
 
 static DEFINE_IDA(cpufreq_ida);
 static DEFINE_MUTEX(cooling_list_lock);
+
+#ifdef CONFIG_CPU_THERMAL_FLOOR
+/*
+ * Minimum frequency (kHz) thermal mitigation may clip each cluster to,
+ * indexed by cluster: 0 = silver (cpu0-3), 1 = gold (cpu4-6),
+ * 2 = prime (cpu7). 0 disables the floor for that cluster.
+ * Hardware LMh limits and tsens critical shutdown remain active.
+ * Tunable at /sys/module/cpu_cooling/parameters/thermal_floor_khz
+ */
+static unsigned int thermal_floor_khz[3] = { 1324800, 1881600, 2073600 };
+module_param_array(thermal_floor_khz, uint, NULL, 0644);
+
+static unsigned long thermal_floor_state(struct cpufreq_cooling_device *cdev,
+					 int cpu, unsigned long state)
+{
+	unsigned int floor, idx;
+	unsigned long s;
+
+	idx = cpu >= 7 ? 2 : (cpu >= 4 ? 1 : 0);
+	floor = thermal_floor_khz[idx];
+	if (!floor || cdev->freq_table[state].frequency >= floor)
+		return state;
+
+	/* freq_table is descending: pick the deepest state still >= floor */
+	for (s = state; s > 0; s--)
+		if (cdev->freq_table[s - 1].frequency >= floor)
+			return s - 1;
+	return 0;
+}
+#endif
 static LIST_HEAD(cpufreq_cdev_list);
 
 static struct cpumask cpus_in_max_cooling_level;
@@ -714,6 +744,12 @@ static int cpufreq_set_cur_state(struct thermal_cooling_device *cdev,
 		state = cpufreq_cdev->max_level;
 #else
 		return -EINVAL;
+#endif
+
+#ifdef CONFIG_CPU_THERMAL_FLOOR
+	cpu = (cpufreq_cdev->cpu_id == -1) ?
+		cpufreq_cdev->policy->cpu : cpufreq_cdev->cpu_id;
+	state = thermal_floor_state(cpufreq_cdev, cpu, state);
 #endif
 
 	/* Check if the old cooling action is same as new cooling action */

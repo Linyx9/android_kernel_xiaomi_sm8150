@@ -164,6 +164,14 @@ config CPU_THERMAL
 
 	  If you want this support, you should say Y here.
 
+
+config CPU_THERMAL_FLOOR
+	bool "Limit how far thermal mitigation can throttle CPU clusters"
+	depends on CPU_THERMAL
+	help
+	  Keep CPU clusters above a per-cluster minimum frequency when the
+	  thermal framework clips them, trading heat/battery for sustained
+	  performance. Hardware LMh limits are not affected.
 config CLOCK_THERMAL
 	bool "Generic clock cooling support"
 	depends on COMMON_CLK
